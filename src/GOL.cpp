@@ -38,7 +38,7 @@ using namespace Cabana::Grid;
 // Short Args: n - Cell Count
 // x - On-node Parallelism ( Serial/Threaded/OpenMP/CUDA ),
 // t - Time Steps, F - Write Frequency
-static char* shortargs = (char*)"n:t:x:F:c:p:h";
+static char* shortargs = (char*)"n:t:x:F:c:p:wh";
 
 static option longargs[] = {
     // Basic simulation parameters
@@ -48,6 +48,7 @@ static option longargs[] = {
     { "write-freq", required_argument, NULL, 'F' },
     { "comm-space", required_argument, NULL, 'c' },
     { "print-freq", required_argument, NULL, 'p' },
+    { "warmup", no_argument, NULL, 'w' },
     { "help", no_argument, NULL, 'j' },
     { 0, 0, 0, 0 } };
 
@@ -63,6 +64,7 @@ struct ClArgs
     int write_freq;                      /**< Write frequency */
     int print_freq;                      /**< Print frequency */
     std::string comm_space; /**< Which communication backend to use */
+    bool warmup;            /**< Untimed halo exchange and barriers around the timed solve */
 };
 
 /**
@@ -87,6 +89,9 @@ void help( const int rank, char* progname )
                   << "\n";
         std::cout << std::left << std::setw( 10 ) << "-c" << std::setw( 40 )
                   << "Communication Space (default mpi)" << std::left << "\n";
+        std::cout << std::left << std::setw( 10 ) << "-w" << std::setw( 40 )
+                  << "Untimed warm-up halo exchange, and barriers around the timed solve (default off)"
+                  << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-h" << std::setw( 40 )
                   << "Print Help Message" << std::left << "\n";
     }
@@ -111,6 +116,7 @@ int parseInput( const int rank, const int argc, char** argv, ClArgs& cl )
     cl.print_freq = 1;
     cl.global_num_cells = { 128, 128 };
     cl.comm_space = "mpi";
+    cl.warmup = false;
 
     int ch;
     // Now parse any arguments
@@ -179,6 +185,9 @@ int parseInput( const int rank, const int argc, char** argv, ClArgs& cl )
                 }
                 exit( -1 );
             }
+            break;
+        case 'w':
+            cl.warmup = true;
             break;
         case 'h':
             help( rank, argv[0] );
@@ -301,6 +310,9 @@ int main( int argc, char* argv[] )
         std::cout << std::left << std::setw( 20 ) << "Write Frequency"
                   << ": " << std::setw( 8 ) << cl.write_freq
                   << "\n"; // Steps between write
+        std::cout << std::left << std::setw( 20 ) << "Warm-up"
+                  << ": " << std::setw( 8 ) << ( cl.warmup ? "on" : "off" )
+                  << "\n";
         std::cout << "====================================" << std::endl;
     }
 
@@ -323,8 +335,17 @@ int main( int argc, char* argv[] )
             initializer );
         t1 = timer.seconds();
         sum1 = solver->computeSum();
+        if ( cl.warmup )
+        {
+            // Pay one-time communication costs (e.g. the first GPU IPC copy) outside the timer,
+            // and start and stop every rank together.
+            solver->warmup();
+            MPI_Barrier( MPI_COMM_WORLD );
+        }
         t2 = timer.seconds();
         solver->solve( cl.t_final, 0.0, cl.write_freq, cl.print_freq );
+        if ( cl.warmup )
+            MPI_Barrier( MPI_COMM_WORLD );
         t3 = timer.seconds();
         sum2 = solver->computeSum();
     }

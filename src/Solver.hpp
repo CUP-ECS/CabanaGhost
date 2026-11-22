@@ -60,6 +60,7 @@ class SolverBase
                         const int write_freq = 0,
                         const int print_freq = 0 ) = 0;
     virtual double computeSum() = 0;
+    virtual void warmup() = 0;
 };
 
 template <class ExecutionSpace, class CommunicationSpace, unsigned long Dims,
@@ -117,6 +118,17 @@ class Solver : public SolverBase
     {
         /* Halo the source array to get values from neighboring processes */
         _pm->enqueueGather( Version::Current() );
+    }
+
+    /* Two halo exchanges of the current state, completed. The state doesn't change (the ghosts get
+     * the values solve()'s own first exchange would give them); one-time communication costs are
+     * paid here, outside a timed solve. Two, so that both buffers of a double-buffered backend
+     * (MPI Advance db) have been used once. */
+    virtual void warmup() override
+    {
+        _pm->enqueueGather( Version::Current() );
+        _pm->enqueueGather( Version::Current() );
+        execution_space().fence();
     }
 
     /* Now the various versions of code to actually compute/communicate

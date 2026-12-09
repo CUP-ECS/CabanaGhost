@@ -471,7 +471,7 @@ createHaloSolver( std::array<int, Dims> global_num_cells, bool periodic,
     if ( comm_backend.compare( "mpi" ) == 0 )
     {
         return std::make_shared<
-            Solver<ExecutionSpace, Cabana::CommSpace::Mpi, Dims, IterationFunc,
+            Solver<ExecutionSpace, Cabana::Mpi, Dims, IterationFunc,
                    CompApproach, CommApproach>>( global_num_cells, periodic,
                                                  halo, initializer );
     }
@@ -479,7 +479,7 @@ createHaloSolver( std::array<int, Dims> global_num_cells, bool periodic,
     {
 #ifdef Cabana_ENABLE_STREAM_TRIGGERING
         return std::make_shared<
-            Solver<ExecutionSpace, Cabana::CommSpace::MpiAdvance, Dims,
+            Solver<ExecutionSpace, Cabana::StreamTriggering, Dims,
                    IterationFunc, CompApproach, CommApproach>>(
             global_num_cells, periodic, halo, initializer );
 #else

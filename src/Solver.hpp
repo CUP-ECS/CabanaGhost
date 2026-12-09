@@ -486,28 +486,6 @@ createHaloSolver( std::array<int, Dims> global_num_cells, bool periodic,
         throw std::runtime_error( "MPI Advance Backend Not Enabled" );
 #endif
     }
-    else if ( comm_backend.compare( "mpich" ) == 0 )
-    {
-#ifdef Cabana_ENABLE_MPICH
-        return std::make_shared<
-            Solver<ExecutionSpace, Cabana::CommSpace::Mpich, Dims,
-                   IterationFunc, CompApproach, CommApproach>>(
-            global_num_cells, periodic, halo, initializer );
-#else
-        throw std::runtime_error( "MPICH Backend Not Enabled" );
-#endif
-    }
-    else if ( comm_backend.compare( "cray-mpi" ) == 0 )
-    {
-#ifdef Cabana_ENABLE_CRAYMPI
-        return std::make_shared<
-            Solver<ExecutionSpace, Cabana::CommSpace::CrayMpi, Dims,
-                   IterationFunc, CompApproach, CommApproach>>(
-            global_num_cells, periodic, halo, initializer );
-#else
-        throw std::runtime_error( "Cray MPI Backend Not Enabled" );
-#endif
-    }
     else
     {
         throw std::runtime_error( "invalid communication backed" );

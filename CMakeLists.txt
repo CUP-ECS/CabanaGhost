@@ -20,6 +20,9 @@ endif()
 if( NOT Cabana_ENABLE_GRID )
   message( FATAL_ERROR "Cabana must be compiled with Grid support" )
 endif()
+if( NOT Cabana_BUILD_STREAM_HALO )
+  message( FATAL_ERROR "Cabana must be compiled with -DCabana_BUILD_STREAM_HALO=ON" )
+endif()
 find_package(SILO REQUIRED)
 
 # Get Clang Format to use for making sure the resulting code is

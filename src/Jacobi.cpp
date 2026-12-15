@@ -57,7 +57,6 @@ static option longargs[] = {
  */
 struct ClArgs
 {
-    std::string device; /**< ( Serial, Threads, OpenMP, CUDA ) */
     std::array<int, 3> global_num_cells; /**< Number of cells */
     int max_iterations;                  /**< Ending time */
     double tolerance;                    /**< Convergence criteria */
@@ -76,7 +75,7 @@ void help( const int rank, char* progname )
     {
         std::cout << "Usage: " << progname << "\n";
         std::cout << std::left << std::setw( 10 ) << "-n" << std::setw( 40 )
-                  << "Number of Cells (default 128)" << std::left << "\n";
+                  << "Number of Cells (default 64)" << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-m" << std::setw( 40 )
                   << "Max number of iterations to calculate (default 1000)"
                   << std::left << "\n";
@@ -84,7 +83,7 @@ void help( const int rank, char* progname )
                   << "Convergence tolerance (default 0.001)" << std::left
                   << "\n";
         std::cout << std::left << std::setw( 10 ) << "-F" << std::setw( 40 )
-                  << "Write Frequency (default 20)" << std::left << "\n";
+                  << "Write Frequency (default 0)" << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-c" << std::setw( 40 )
                   << "Communication Space (default mpi)" << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-h" << std::setw( 40 )
@@ -267,9 +266,6 @@ int main( int argc, char* argv[] )
         // Print Command Line Options
         std::cout << "Cabana Jacobi Iteration\n";
         std::cout << "=======Command line arguments=======\n";
-        std::cout << std::left << std::setw( 20 ) << "Thread Setting"
-                  << ": " << std::setw( 8 ) << cl.device
-                  << "\n"; // Threading Setting
         std::cout << std::left << std::setw( 20 ) << "Cells"
                   << ": " << std::setw( 8 ) << cl.global_num_cells[0]
                   << std::setw( 8 ) << cl.global_num_cells[1] << std::setw( 8 )

@@ -25,7 +25,7 @@ namespace CabanaGhost
 {
 
 /**
- * @namespace Field
+ * @namespace Version
  * @brief Version namespace to track whether the current or next array version
  *is requested
  **/
@@ -135,8 +135,8 @@ class ProblemManager
         ViewType _v;
         LocalMesh _m;
         ViewFunctor( ViewType v, CellFunctor f, LocalMesh m )
-            : _v( v )
-            , _f( f )
+            : _f( f )
+            , _v( v )
             , _m( m ) {};
         KOKKOS_INLINE_FUNCTION
         void operator()( const int i, const int j ) const
@@ -301,13 +301,6 @@ class ProblemManager
     {
         _halo->enqueueGather( *_liveness_next );
     };
-
-    /**
-     * Provide persistent halo objects (by value!) for making fine-grain
-     * exchanges
-     * @param Version
-     **/
-    halo_type halo() const { return *_halo; };
 
   private:
     // The mesh on which our data items are stored. This is a shared_ptr because

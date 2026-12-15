@@ -96,8 +96,8 @@ class SiloWriter
      * @param dt Time Step (dt)
      * @brief Writes the locally-owned portion of the mesh/variables to a file
      **/
-    void writeFile( DBfile* dbfile, char* meshname, int time_step, double time,
-                    double dt )
+    void writeFile( DBfile* dbfile, const char* meshname, int time_step,
+                    double time, double dt )
     {
         // Initialize Variables
         int dims[Dims], zdims[Dims];
@@ -172,9 +172,6 @@ class SiloWriter
         auto q = _pm.get( Cabana::Grid::Cell(), Field::Liveness(),
                           Version::Current() )
                      .view();
-        auto xmin = cell_domain.min( 0 );
-        auto ymin = cell_domain.min( 1 );
-        auto zmin = Dims == 3 ? cell_domain.min( 2 ) : 0;
 
         // Silo is expecting row-major data so we make this a LayoutRight
         // array that we copy data into and then get a mirror view of.
@@ -341,7 +338,7 @@ class SiloWriter
      * @param time Current time
      * @param dt Time step (dt)
      **/
-    void siloWrite( char* name, int time_step, double time, double dt )
+    void siloWrite( const char* name, int time_step, double time, double dt )
     {
         // Initalize Variables
         DBfile* silo_file;

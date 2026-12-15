@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include <mpi.h>
@@ -77,7 +78,7 @@ class Solver : public SolverBase
 
     template <class InitFunc>
     Solver( const std::array<int, Dims>& global_num_cells, bool periodic,
-            IterationFunctor& iteration_functor,
+            const IterationFunctor& iteration_functor,
             const InitFunc& create_functor )
         : _time( 0 )
         , _iter_func( iteration_functor )
@@ -85,7 +86,7 @@ class Solver : public SolverBase
         // Create a local grid describing our data layout
         // Create global mesh bounds.
         std::array<double, Dims> global_low_corner, global_high_corner;
-        for ( int d = 0; d < Dims; ++d )
+        for ( std::size_t d = 0; d < Dims; ++d )
         {
             global_low_corner[d] = 0.0;
             global_high_corner[d] = global_num_cells[d];
@@ -95,7 +96,7 @@ class Solver : public SolverBase
 
         // Build the mesh partitioner and global grid.
         std::array<bool, Dims> p;
-        for ( int d = 0; d < Dims; ++d )
+        for ( std::size_t d = 0; d < Dims; ++d )
         {
             p[d] = periodic;
         }
@@ -120,10 +121,11 @@ class Solver : public SolverBase
         _pm->enqueueGather( Version::Current() );
     }
 
-    /* Two halo exchanges of the current state, completed. The state doesn't change (the ghosts get
-     * the values solve()'s own first exchange would give them); one-time communication costs are
-     * paid here, outside a timed solve. Two, so that both buffers of a double-buffered backend
-     * (MPI Advance db) have been used once. */
+    /* Two halo exchanges of the current state, completed. The state doesn't
+     * change (the ghosts get the values solve()'s own first exchange would give
+     * them); one-time communication costs are paid here, outside a timed solve.
+     * Two, so that both buffers of a double-buffered backend (MPI Advance db)
+     * have been used once. */
     virtual void warmup() override
     {
         _pm->enqueueGather( Version::Current() );
@@ -271,7 +273,7 @@ class Solver : public SolverBase
 
         if ( write_freq > 0 )
         {
-            _silo->siloWrite( strdup( "Mesh" ), t, _time, 1 );
+            _silo->siloWrite( "Mesh", t, _time, 1 );
         }
 
         // Setup for the solve.
@@ -294,7 +296,7 @@ class Solver : public SolverBase
                         .fence(); // If we're doing I/O, we need to fence the
                                   // stream so that the data is up to date.
                 }
-                _silo->siloWrite( strdup( "Mesh" ), t, _time, 1 );
+                _silo->siloWrite( "Mesh", t, _time, 1 );
             }
 
             if ( tol > 0.0 )
@@ -311,7 +313,7 @@ class Solver : public SolverBase
     int _time;
 
     std::shared_ptr<Cabana::Grid::LocalGrid<mesh_type>> _local_grid;
-    IterationFunctor& _iter_func; // XXX Actually define this class some time
+    IterationFunctor _iter_func; // XXX Actually define this class some time
     std::unique_ptr<ProblemManager<execution_space, communication_space, Dims>>
         _pm;
     std::unique_ptr<SiloWriter<pm_type, Dims>> _silo;
@@ -488,8 +490,9 @@ createHaloSolver( std::array<int, Dims> global_num_cells, bool periodic,
     }
     else
     {
-        throw std::runtime_error( "invalid communication backed" );
-        return nullptr;
+        throw std::runtime_error( "invalid communication backend '" +
+                                  comm_backend +
+                                  "' (expected mpi or mpi-advance)" );
     }
 }
 //---------------------------------------------------------------------------//

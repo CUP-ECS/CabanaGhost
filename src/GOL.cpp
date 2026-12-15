@@ -35,21 +35,19 @@
 #include "ProblemManager.hpp"
 using namespace Cabana::Grid;
 
-// Short Args: n - Cell Count
-// x - On-node Parallelism ( Serial/Threaded/OpenMP/CUDA ),
-// t - Time Steps, F - Write Frequency
-static char* shortargs = (char*)"n:t:x:F:c:p:wh";
+// Short Args: n - Cell Count, t - Time Steps, F - Write Frequency,
+// c - Communication Space, p - Print Frequency, w - Warm-up, h - Help
+static char* shortargs = (char*)"n:t:F:c:p:wh";
 
 static option longargs[] = {
     // Basic simulation parameters
     { "ncells", required_argument, NULL, 'n' },
     { "timesteps", required_argument, NULL, 't' },
-    { "driver", required_argument, NULL, 'x' },
     { "write-freq", required_argument, NULL, 'F' },
     { "comm-space", required_argument, NULL, 'c' },
     { "print-freq", required_argument, NULL, 'p' },
     { "warmup", no_argument, NULL, 'w' },
-    { "help", no_argument, NULL, 'j' },
+    { "help", no_argument, NULL, 'h' },
     { 0, 0, 0, 0 } };
 
 /**
@@ -64,7 +62,7 @@ struct ClArgs
     int write_freq;                      /**< Write frequency */
     int print_freq;                      /**< Print frequency */
     std::string comm_space; /**< Which communication backend to use */
-    bool warmup;            /**< Untimed halo exchange and barriers around the timed solve */
+    bool warmup;            /**< Untimed warm-up; barriers around the solve */
 };
 
 /**
@@ -80,17 +78,18 @@ void help( const int rank, char* progname )
         std::cout << std::left << std::setw( 10 ) << "-n" << std::setw( 40 )
                   << "Number of Cells (default 128)" << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-t" << std::setw( 40 )
-                  << "NUmber of timesteps to simulate (default 4.0)"
+                  << "Number of timesteps to simulate (default 100)"
                   << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-F" << std::setw( 40 )
                   << "Write Frequency (default 0)" << std::left << "\n";
-        std::cout << std::left << std::setw( 10 ) << "-F" << std::setw( 40 )
+        std::cout << std::left << std::setw( 10 ) << "-p" << std::setw( 40 )
                   << "Print Frequency (default 1 [every timestep])" << std::left
                   << "\n";
         std::cout << std::left << std::setw( 10 ) << "-c" << std::setw( 40 )
                   << "Communication Space (default mpi)" << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-w" << std::setw( 40 )
-                  << "Untimed warm-up halo exchange, and barriers around the timed solve (default off)"
+                  << "Untimed warm-up halo exchange, and barriers around the "
+                     "timed solve (default off)"
                   << std::left << "\n";
         std::cout << std::left << std::setw( 10 ) << "-h" << std::setw( 40 )
                   << "Print Help Message" << std::left << "\n";
@@ -176,7 +175,7 @@ int parseInput( const int rank, const int argc, char** argv, ClArgs& cl )
             break;
         case 'p':
             cl.print_freq = atoi( optarg );
-            if ( cl.write_freq < 0 )
+            if ( cl.print_freq < 0 )
             {
                 if ( rank == 0 )
                 {
@@ -217,7 +216,6 @@ struct MeshInitFunc
     double operator()( int index[2], double coords[2] ) const
     {
         int i = coords[0], j = coords[1];
-        double liveness;
         /* We put a glider the in the middle of every 8 x 8 block. */
         switch ( ( i % 8 ) * 8 + j % 8 )
         {
@@ -319,7 +317,7 @@ int main( int argc, char* argv[] )
     Kokkos::Timer timer;
     double t0, t1, t2, t3;
     double sum1, sum2 = 0;
-    // Call advection solver - put in a seperate scope so contained view object
+    // Call advection solver - put in a separate scope so contained view object
     // leaves scope before we shutdown.
     {
         using namespace CabanaGhost;
@@ -337,8 +335,8 @@ int main( int argc, char* argv[] )
         sum1 = solver->computeSum();
         if ( cl.warmup )
         {
-            // Pay one-time communication costs (e.g. the first GPU IPC copy) outside the timer,
-            // and start and stop every rank together.
+            // Pay one-time communication costs (e.g. the first GPU IPC copy)
+            // outside the timer, and start and stop every rank together.
             solver->warmup();
             MPI_Barrier( MPI_COMM_WORLD );
         }

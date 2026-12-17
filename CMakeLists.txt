@@ -1,7 +1,7 @@
 # project settings
 cmake_minimum_required(VERSION 3.18)
 
-project(CabanaGOL LANGUAGES C CXX VERSION 0.1.0)
+project(CabanaGhost LANGUAGES C CXX VERSION 0.2.0)
 
 include(GNUInstallDirs)
 
@@ -19,6 +19,9 @@ if( NOT Cabana_ENABLE_MPI )
 endif()
 if( NOT Cabana_ENABLE_GRID )
   message( FATAL_ERROR "Cabana must be compiled with Grid support" )
+endif()
+if( NOT Cabana_BUILD_STREAM_HALO )
+  message( FATAL_ERROR "Cabana must be compiled with -DCabana_BUILD_STREAM_HALO=ON" )
 endif()
 find_package(SILO REQUIRED)
 
